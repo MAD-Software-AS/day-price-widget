@@ -5,7 +5,7 @@ import ReactDOM from 'react-dom/client'
 import { createTemplate } from './template'
 import setupCSSVars from './app/utils/setupCSSVars'
 
-const WC_TAG_NAME = 'mad-widget'
+const WC_TAG_NAME = 'mad-day-price-widget'
 
 // Global counter to ensure uniqueness across all widget instances
 if (typeof window !== 'undefined' && !(window as any).__MAD_WIDGET_COUNTER__) {
@@ -25,6 +25,11 @@ export default function createComponent(config: any) {
     private reactRoot: ReactDOM.Root | null = null
 
     connectedCallback() {
+      // Don't re-render if already rendered
+      if (this.shadowRoot) {
+        return
+      }
+
       const widgetConfig = widgetConfigMap.get(this)
       if (!widgetConfig) {
         console.error('Widget config not found')
@@ -32,32 +37,37 @@ export default function createComponent(config: any) {
       }
 
       const targetElement = document.getElementById(widgetConfig.targetId)
-      if (targetElement) {
-        const container = document.createElement('div')
-        container.classList.add('section')
-
-        const shadowDOM = this.attachShadow({ mode: 'open' })
-        // Render the template in the shadow dom
-        shadowDOM.appendChild(template.content.cloneNode(true))
-        shadowDOM.appendChild(container)
-
-        // Setup CSS vars now that shadowRoot exists
-        setupCSSVars(shadowDOM, widgetConfig?.cssVars)
-
-        const root = ReactDOM.createRoot(container)
-        this.reactRoot = root
-        root.render(
-          <React.StrictMode>
-            <App
-              chainId={widgetConfig.chainId}
-              env={widgetConfig.env || 'prod'}
-              isSection
-            />
-          </React.StrictMode>
-        )
-      } else {
+      if (!targetElement) {
         console.error(`Element with id '${widgetConfig.targetId}' not found.`)
+        return
       }
+
+      // Create container div and append to target element first (for consistency)
+      const container = document.createElement('div')
+      container.classList.add('section')
+      targetElement.appendChild(container)
+
+      // Then create shadow DOM and move container into it
+      const shadowDOM = this.attachShadow({ mode: 'open' })
+      // Render the template in the shadow dom
+      shadowDOM.appendChild(template.content.cloneNode(true))
+      // Move container from targetElement into shadow DOM (this removes it from targetElement)
+      shadowDOM.appendChild(container)
+
+      // Setup CSS vars now that shadowRoot exists
+      setupCSSVars(shadowDOM, widgetConfig?.cssVars)
+
+      const root = ReactDOM.createRoot(container)
+      this.reactRoot = root
+      root.render(
+        <React.StrictMode>
+          <App
+            chainId={widgetConfig.chainId}
+            env={widgetConfig.env || 'prod'}
+            isSection
+          />
+        </React.StrictMode>
+      )
     }
 
     disconnectedCallback() {
@@ -72,6 +82,11 @@ export default function createComponent(config: any) {
     private reactRoot: ReactDOM.Root | null = null
 
     connectedCallback() {
+      // Don't re-render if already rendered
+      if (this.shadowRoot) {
+        return
+      }
+
       const widgetConfig = widgetConfigMap.get(this)
       if (!widgetConfig) {
         console.error('Widget config not found')
