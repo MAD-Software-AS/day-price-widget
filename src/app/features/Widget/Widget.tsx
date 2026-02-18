@@ -17,6 +17,14 @@ const Widget: React.FC<{ isSection?: boolean }> = ({ isSection }) => {
 
   const bookings = selectedSalon ? availabilities?.[selectedSalon] || [] : []
 
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', flex: 1, justifyContent: 'center' }}>
+        <Loading />
+      </div>
+    )
+  }
+
   return (
     <>
       <div
@@ -37,13 +45,7 @@ const Widget: React.FC<{ isSection?: boolean }> = ({ isSection }) => {
         ) : null}
       </div>
       <div className={isSection ? 'section-content' : 'widget-content'}>
-        {loading ? (
-          <div style={{ display: 'flex', flex: 1, justifyContent: 'center' }}>
-            <Loading />
-          </div>
-        ) : (
-          <BookingList bookings={bookings} bookingName={chainDayPrice?.name} />
-        )}
+        <BookingList bookings={bookings} bookingName={chainDayPrice?.name} />
       </div>
     </>
   )
